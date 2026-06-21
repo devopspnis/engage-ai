@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+pdfplumber
+supabase
+boto3
+python-dotenv
+groq
+pydantic

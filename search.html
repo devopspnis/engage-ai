@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engage AI - Talent Pool Search</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans text-slate-900">
+
+    <!-- Premium Navigation Bar -->
+    <nav class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-2">
+                    <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    <span class="text-xl font-bold tracking-tight">Engage<span class="text-blue-500">AI</span></span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <a href="index.html" class="px-4 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">Upload Resumes</a>
+                    <a href="search.html" class="px-4 py-2 rounded-md text-sm font-medium bg-blue-600 text-white shadow hover:bg-blue-500 transition">Talent Pool</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex max-w-7xl mx-auto mt-8 px-4 sm:px-6 lg:px-8 gap-8">
+        
+        <!-- Sidebar Filters -->
+        <div class="w-1/4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit sticky top-24">
+            <div class="flex items-center gap-2 mb-6">
+                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+                <h2 class="text-lg font-bold text-slate-800">Filters</h2>
+            </div>
+            
+            <div class="mb-5">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Skill Keyword</label>
+                <input type="text" id="skillFilter" placeholder="e.g. Python, React" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+            </div>
+
+            <div class="mb-5">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Min. Experience (Years)</label>
+                <input type="number" id="expFilter" min="0" value="0" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+            </div>
+
+            <div class="mb-8">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Location</label>
+                <input type="text" id="locFilter" placeholder="e.g. India, Remote" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+            </div>
+
+            <button onclick="fetchCandidates()" class="w-full bg-slate-900 text-white font-bold py-2.5 rounded-lg shadow-sm hover:bg-blue-600 transition-colors">
+                Apply Filters
+            </button>
+        </div>
+
+        <!-- Main Content: Candidate Cards -->
+        <div class="w-3/4">
+            <div class="flex justify-between items-end mb-6">
+                <h2 class="text-2xl font-bold text-slate-800">Candidates Found</h2>
+                <span class="bg-blue-100 text-blue-800 text-sm font-bold px-3 py-1 rounded-full"><span id="candidateCount">0</span> profiles</span>
+            </div>
+            
+            <div id="candidatesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Cards will be injected here via JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- The Beautiful Details Modal (Hidden by default) -->
+    <div id="candidateModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden z-50 flex items-center justify-center transition-opacity" onclick="closeModal(event)">
+        <!-- Modal Card -->
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+            
+            <!-- Modal Header -->
+            <div class="p-6 border-b border-slate-100 flex justify-between items-start bg-slate-50">
+                <div>
+                    <h2 id="modalName" class="text-2xl font-extrabold text-slate-900">Candidate Name</h2>
+                    <p id="modalJob" class="text-blue-600 font-medium mt-1">Current Job Title</p>
+                </div>
+                <button onclick="closeModal(true)" class="text-slate-400 hover:text-slate-700 transition p-1">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <div class="p-6 overflow-y-auto flex-1">
+                <!-- Stats Row -->
+                <div class="flex gap-4 mb-6">
+                    <div class="bg-slate-100 rounded-lg p-3 flex-1 flex items-center gap-3">
+                        <span class="text-2xl">💼</span>
+                        <div>
+                            <p class="text-xs font-bold text-slate-500 uppercase">Experience</p>
+                            <p id="modalExp" class="text-slate-900 font-bold">0 Years</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-100 rounded-lg p-3 flex-1 flex items-center gap-3">
+                        <span class="text-2xl">📍</span>
+                        <div>
+                            <p class="text-xs font-bold text-slate-500 uppercase">Location</p>
+                            <p id="modalLoc" class="text-slate-900 font-bold truncate">City, Country</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact Info -->
+                <h3 class="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2 mb-4">Contact Information</h3>
+                <div class="grid grid-cols-2 gap-y-3 mb-6">
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold">Email Address</p>
+                        <p id="modalEmail" class="text-sm font-medium text-slate-800 break-all">email@example.com</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold">Phone Number</p>
+                        <p id="modalPhone" class="text-sm font-medium text-slate-800">N/A</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold">LinkedIn Profile</p>
+                        <a id="modalLinkedin" href="#" target="_blank" class="text-sm font-medium text-blue-600 hover:underline break-all">N/A</a>
+                    </div>
+                </div>
+
+                <!-- Extracted Skills -->
+                <h3 class="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2 mb-4">Extracted Technical Skills</h3>
+                <div id="modalSkills" class="flex flex-wrap gap-2">
+                    <!-- Badges injected here -->
+                </div>
+            </div>
+
+            <!-- Modal Footer (Actions) -->
+            <div class="p-5 border-t border-slate-100 bg-slate-50 flex justify-between items-center">
+                <button id="deleteBtn" onclick="deleteCandidate()" class="text-red-600 hover:text-red-800 font-bold text-sm px-4 py-2 rounded-lg hover:bg-red-50 transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    Delete Candidate
+                </button>
+                <button onclick="closeModal(true)" class="bg-slate-900 text-white font-bold py-2 px-6 rounded-lg shadow-sm hover:bg-slate-800 transition">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript to Fetch and Render Data -->
+    <script>
+        // Store all fetched candidates so the modal can access them easily
+        let currentCandidates = [];
+        let selectedCandidateId = null;
+
+        async function fetchCandidates() {
+            const skill = document.getElementById('skillFilter').value;
+            const minExp = document.getElementById('expFilter').value;
+            const loc = document.getElementById('locFilter').value;
+
+            // Build our URL
+            let url = `http://engage-ai-backend-env.eba-q6rvypmf.ap-south-1.elasticbeanstalk.com/candidates?min_experience=${minExp}`;
+            if (skill) url += `&skill=${encodeURIComponent(skill)}`;
+            if (loc) url += `&location=${encodeURIComponent(loc)}`;
+
+            try {
+                const response = await fetch(url);
+                const result = await response.json();
+                
+                if (result.data) {
+                    currentCandidates = result.data;
+                    renderCards(currentCandidates);
+                } else {
+                    alert("Error fetching data: " + result.error);
+                }
+            } catch (error) {
+                console.error("Fetch error:", error);
+            }
+        }
+
+        function renderCards(candidates) {
+            const grid = document.getElementById('candidatesGrid');
+            document.getElementById('candidateCount').innerText = candidates.length;
+            grid.innerHTML = ''; 
+
+            if (candidates.length === 0) {
+                grid.innerHTML = '<div class="col-span-2 text-center p-12 bg-white rounded-xl border border-slate-200"><p class="text-slate-500 font-medium">No candidates match these filters.</p></div>';
+                return;
+            }
+
+            candidates.forEach((cand, index) => {
+                const skillsPreview = cand.skills.slice(0, 4).map(s => 
+                    `<span class="bg-slate-100 text-slate-600 px-2 py-1 rounded text-[11px] font-bold uppercase tracking-wider">${s}</span>`
+                ).join('');
+
+                // We pass the array 'index' to the openModal function
+                const cardHTML = `
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-300 transition-all cursor-pointer group" onclick="openModal(${index})">
+                        <div class="flex justify-between items-start mb-3">
+                            <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-blue-600 transition-colors">${cand.name}</h3>
+                            <span class="bg-blue-50 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-full border border-blue-100">${cand.total_years_experience} YOE</span>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-600 mb-2 truncate">${cand.most_recent_job_title}</p>
+                        <p class="text-xs text-slate-400 mb-4 flex items-center font-medium">
+                            <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            ${cand.location}
+                        </p>
+                        <div class="flex flex-wrap gap-1.5 mt-auto">
+                            ${skillsPreview}
+                            ${cand.skills.length > 4 ? `<span class="text-[11px] text-slate-400 font-bold ml-1 self-center">+${cand.skills.length - 4} more</span>` : ''}
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += cardHTML;
+            });
+        }
+
+        function openModal(index) {
+            const cand = currentCandidates[index];
+            selectedCandidateId = cand.candidate_id; // Store ID for deletion
+
+            document.getElementById('modalName').innerText = cand.name;
+            document.getElementById('modalJob').innerText = cand.most_recent_job_title;
+            document.getElementById('modalExp').innerText = `${cand.total_years_experience} Years`;
+            document.getElementById('modalLoc').innerText = cand.location;
+            
+            document.getElementById('modalEmail').innerText = cand.email || 'Not Provided';
+            document.getElementById('modalPhone').innerText = cand.phone || 'Not Provided';
+            
+            const liElem = document.getElementById('modalLinkedin');
+            if (cand.linkedin_url && cand.linkedin_url !== 'Unknown') {
+                liElem.innerText = cand.linkedin_url;
+                liElem.href = cand.linkedin_url.startsWith('http') ? cand.linkedin_url : `https://${cand.linkedin_url}`;
+            } else {
+                liElem.innerText = 'Not Provided';
+                liElem.removeAttribute('href');
+            }
+
+            // Populate all skills
+            const skillsContainer = document.getElementById('modalSkills');
+            skillsContainer.innerHTML = cand.skills.map(s => 
+                `<span class="bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg text-xs font-bold">${s}</span>`
+            ).join('');
+
+            // Show Modal
+            const modal = document.getElementById('candidateModal');
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal(force = false) {
+            if (force || event.target.id === 'candidateModal') {
+                document.getElementById('candidateModal').classList.add('hidden');
+                selectedCandidateId = null;
+            }
+        }
+
+        // NEW: Delete Function
+        async function deleteCandidate() {
+            if (!selectedCandidateId) return;
+            
+            // Double check to prevent accidents
+            if (!confirm("Are you sure you want to permanently delete this candidate?")) return;
+            
+            const btn = document.getElementById('deleteBtn');
+            const originalText = btn.innerHTML;
+            btn.innerText = "Deleting...";
+            btn.disabled = true;
+
+            try {
+                const response = await fetch(`http://engage-ai-backend-env.eba-q6rvypmf.ap-south-1.elasticbeanstalk.com/candidates/${selectedCandidateId}`, {
+                    method: 'DELETE'
+                });
+                
+                const result = await response.json();
+                
+                if (result.message) {
+                    closeModal(true);
+                    fetchCandidates(); // Refresh the grid!
+                } else {
+                    alert("Error deleting: " + result.error);
+                }
+            } catch (error) {
+                console.error("Delete error:", error);
+                alert("Failed to reach server.");
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        // Fetch on load
+        window.onload = fetchCandidates;
+    </script>
+</body>
+</html>

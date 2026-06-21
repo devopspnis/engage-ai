@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engage AI - Upload Resumes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom scrollbar for the output box */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans text-slate-900">
+
+    <!-- Premium Navigation Bar -->
+    <nav class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-2">
+                    <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    <span class="text-xl font-bold tracking-tight">Engage<span class="text-blue-500">AI</span></span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <a href="index.html" class="px-4 py-2 rounded-md text-sm font-medium bg-blue-600 text-white shadow hover:bg-blue-500 transition">Upload Resumes</a>
+                    <a href="search.html" class="px-4 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">Talent Pool</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-2xl mx-auto mt-10 p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+            <div class="text-center mb-8">
+                <h1 class="text-2xl font-extrabold text-slate-800">Ingest Candidates</h1>
+                <p class="text-slate-500 text-sm mt-1">Upload PDF resumes. AI will extract skills, experience, and scrub PII.</p>
+            </div>
+            
+            <!-- The Upload Zone -->
+            <div class="border-2 border-dashed border-slate-300 rounded-xl p-12 text-center mb-6 bg-slate-50 hover:bg-slate-100 hover:border-blue-400 transition-colors group">
+                <input type="file" id="fileInput" multiple accept=".pdf" class="hidden" onchange="updateFileList()">
+                <label for="fileInput" class="cursor-pointer inline-flex items-center justify-center gap-2 bg-white border border-slate-300 text-slate-700 px-6 py-2.5 rounded-lg shadow-sm hover:bg-slate-50 hover:text-blue-600 font-medium transition group-hover:border-blue-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                    Browse PDF Files
+                </label>
+                <p id="fileCount" class="mt-4 text-slate-500 text-sm font-medium">No files selected</p>
+            </div>
+
+            <button onclick="uploadFiles()" class="w-full bg-slate-900 text-white font-bold py-3.5 rounded-xl shadow-md hover:bg-blue-600 transition-colors flex justify-center items-center gap-2">
+                Process with Groq AI
+            </button>
+
+            <!-- Progress Indicator -->
+            <div id="status" class="mt-6 text-sm font-bold hidden p-4 rounded-xl flex items-center justify-center gap-2 transition-all">
+                <svg class="animate-spin h-5 w-5 hidden" id="spinner" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                <span id="statusText">Ready to process.</span>
+            </div>
+
+            <!-- Terminal Output -->
+            <div id="outputContainer" class="hidden mt-6">
+                <div class="flex justify-between items-center bg-slate-800 text-slate-400 text-xs px-4 py-2 rounded-t-xl border-b border-slate-700">
+                    <span>System Output Logs</span>
+                    <span class="flex gap-1.5"><div class="w-3 h-3 rounded-full bg-red-500"></div><div class="w-3 h-3 rounded-full bg-yellow-500"></div><div class="w-3 h-3 rounded-full bg-green-500"></div></span>
+                </div>
+                <pre id="output" class="bg-slate-900 text-emerald-400 p-5 rounded-b-xl text-xs overflow-auto max-h-96 shadow-inner font-mono leading-relaxed"></pre>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function updateFileList() {
+            const files = document.getElementById('fileInput').files;
+            const text = files.length > 0 ? `<span class="text-blue-600 font-bold">${files.length} file(s) selected</span> ready for processing` : "No files selected";
+            document.getElementById('fileCount').innerHTML = text;
+        }
+
+        async function uploadFiles() {
+            const fileInput = document.getElementById('fileInput');
+            const files = fileInput.files;
+            
+            if (files.length === 0) {
+                alert("Please select at least one PDF file.");
+                return;
+            }
+
+            const statusDiv = document.getElementById('status');
+            const statusText = document.getElementById('statusText');
+            const spinner = document.getElementById('spinner');
+            const outputContainer = document.getElementById('outputContainer');
+            const outputDiv = document.getElementById('output');
+            
+            statusDiv.classList.remove('hidden');
+            outputContainer.classList.add('hidden');
+            spinner.classList.remove('hidden');
+            
+            // Set running style
+            statusDiv.className = "mt-6 text-sm font-bold p-4 rounded-xl flex items-center justify-center gap-2 transition-all bg-blue-50 text-blue-700 border border-blue-100";
+
+            let allResults = [];
+            let successCount = 0;
+
+            for (let i = 0; i < files.length; i++) {
+                let success = false;
+                let retries = 0;
+
+                while (!success && retries < 3) {
+                    statusText.innerText = `Extracting & Analyzing ${i + 1} of ${files.length}: ${files[i].name}... (Attempt ${retries + 1})`;
+                    
+                    const formData = new FormData();
+                    formData.append("files", files[i]); 
+
+                    try {
+                        const response = await fetch("http://engage-ai-backend-env.eba-q6rvypmf.ap-south-1.elasticbeanstalk.com/upload", {
+                            method: "POST",
+                            body: formData
+                        });
+                        
+                        const result = await response.json();
+                        
+                        const aiError = result.data?.[0]?.ai_analysis?.error || "";
+                        if (aiError.includes("429") || aiError.toLowerCase().includes("rate limit") || aiError.toLowerCase().includes("quota")) {
+                            statusText.innerText = `API rate limit hit. Pausing for 20 seconds to reset...`;
+                            statusDiv.className = "mt-6 text-sm font-bold p-4 rounded-xl flex items-center justify-center gap-2 transition-all bg-amber-50 text-amber-700 border border-amber-200";
+                            
+                            await new Promise(r => setTimeout(r, 20000));
+                            retries++;
+                            
+                            statusDiv.className = "mt-6 text-sm font-bold p-4 rounded-xl flex items-center justify-center gap-2 transition-all bg-blue-50 text-blue-700 border border-blue-100";
+                        } else {
+                            allResults.push(result);
+                            successCount++;
+                            success = true;
+                            await new Promise(r => setTimeout(r, 1000)); 
+                        }
+
+                    } catch (error) {
+                        console.error("Error on file:", files[i].name, error);
+                        allResults.push({ file: files[i].name, error: error.message });
+                        success = true; 
+                    }
+                }
+                
+                if (!success) {
+                    allResults.push({ file: files[i].name, error: "Skipped after 3 rate limit retries." });
+                }
+            }
+
+            // Final Update
+            spinner.classList.add('hidden');
+            statusText.innerText = `Successfully processed ${successCount} out of ${files.length} resumes!`;
+            statusDiv.className = "mt-6 text-sm font-bold p-4 rounded-xl flex items-center justify-center gap-2 transition-all bg-emerald-50 text-emerald-700 border border-emerald-100";
+            
+            outputContainer.classList.remove('hidden');
+            outputDiv.innerText = JSON.stringify(allResults, null, 2);
+        }
+    </script>
+</body>
+</html>
